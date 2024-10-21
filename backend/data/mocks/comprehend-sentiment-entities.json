@@ -1,0 +1,36 @@
+{
+  "Sentiment": "POSITIVE",
+  "SentimentScore": {
+    "Positive": 0.82,
+    "Negative": 0.04,
+    "Neutral": 0.12,
+    "Mixed": 0.02
+  },
+  "Entities": [
+    {
+      "Text": "OX support",
+      "Score": 0.91,
+      "Type": "ORGANIZATION",
+      "BeginOffset": 22,
+      "EndOffset": 32
+    },
+    {
+      "Text": "Alex",
+      "Score": 0.88,
+      "Type": "PERSON",
+      "BeginOffset": 45,
+      "EndOffset": 49
+    },
+    {
+      "Text": "provisioning",
+      "Score": 0.76,
+      "Type": "OTHER",
+      "BeginOffset": 78,
+      "EndOffset": 90
+    }
+  ],
+  "KeyPhrases": [
+    { "Text": "OX support", "Score": 0.9, "BeginOffset": 22, "EndOffset": 32 },
+    { "Text": "walk you through the steps", "Score": 0.85, "BeginOffset": 120, "EndOffset": 146 }
+  ]
+}
