@@ -1,0 +1,152 @@
+<div class="space-y-8">
+  <section class="rounded-2xl border border-slate-800 bg-slate-900/40 p-6 shadow-xl shadow-black/20">
+    <div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold text-white">Operations dashboard</h1>
+        <p class="mt-1 max-w-2xl text-sm text-slate-400">
+          Bulk-ingest audio, mirror 3CX call recordings into the transcription queue, and review NLP enrichments
+          (mock AWS Transcribe + Comprehend for local demos).
+        </p>
+      </div>
+      <button
+        type="button"
+        class="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-medium text-slate-100 hover:bg-slate-700"
+        (click)="refreshJobs()"
+      >
+        Refresh queue
+      </button>
+    </div>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
+      <h2 class="text-lg font-semibold text-white">Bulk audio upload</h2>
+      <p class="mt-1 text-sm text-slate-400">Multipart upload to <code class="text-sky-300">POST /api/jobs/bulk</code></p>
+      <div class="mt-4 space-y-4">
+        <input
+          #fileInput
+          type="file"
+          multiple
+          accept="audio/*,.mp3,.wav,.m4a"
+          (change)="onFilesPicked($event)"
+          class="block w-full cursor-pointer text-sm text-slate-300 file:mr-4 file:rounded-md file:border-0 file:bg-sky-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-sky-500"
+        />
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            (click)="submitBulk()"
+            [disabled]="uploading"
+            class="inline-flex items-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{ uploading ? "Uploading…" : "Enqueue transcription" }}
+          </button>
+          <span class="text-xs text-slate-500" *ngIf="selectedFiles.length">
+            {{ selectedFiles.length }} file(s) selected
+          </span>
+        </div>
+        <p *ngIf="uploadError" class="text-sm text-rose-300">{{ uploadError }}</p>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-semibold text-white">3CX integration</h2>
+          <p class="mt-1 text-sm text-slate-400">
+            Web API client stub lists recent recordings and enqueues jobs. Configure
+            <code class="text-sky-300">THREE_CX_*</code> for live calls.
+          </p>
+        </div>
+        <span
+          class="shrink-0 rounded-full px-2 py-1 text-xs font-medium ring-1"
+          [ngClass]="threeCxMock ? 'bg-amber-500/10 text-amber-200 ring-amber-500/30' : 'bg-emerald-500/10 text-emerald-200 ring-emerald-500/30'"
+        >
+          {{ threeCxMock === null ? "…" : threeCxMock ? "Mock API" : "Live config" }}
+        </span>
+      </div>
+      <p class="mt-3 text-xs text-slate-500" *ngIf="threeCxHealth">Status: {{ threeCxHealth }}</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700"
+          (click)="refreshThreeCx()"
+          [disabled]="threeCxBusy"
+        >
+          Ping 3CX
+        </button>
+        <button
+          type="button"
+          class="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+          (click)="importFrom3cx()"
+          [disabled]="threeCxBusy"
+        >
+          Import recordings → queue
+        </button>
+      </div>
+      <p *ngIf="threeCxMessage" class="mt-3 text-sm text-sky-200">{{ threeCxMessage }}</p>
+      <div class="mt-4 overflow-hidden rounded-xl border border-slate-800">
+        <table class="min-w-full divide-y divide-slate-800 text-left text-xs">
+          <thead class="bg-slate-950/80 text-slate-400">
+            <tr>
+              <th class="px-3 py-2 font-medium">Call</th>
+              <th class="px-3 py-2 font-medium">From</th>
+              <th class="px-3 py-2 font-medium">To</th>
+              <th class="px-3 py-2 font-medium">Duration</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 bg-slate-900/40 text-slate-200">
+            <tr *ngFor="let r of recordings">
+              <td class="px-3 py-2 font-mono text-[11px] text-sky-200">{{ r.callId }}</td>
+              <td class="px-3 py-2">{{ r.callerNumber }}</td>
+              <td class="px-3 py-2">{{ r.calleeNumber }}</td>
+              <td class="px-3 py-2">{{ r.durationSec }}s</td>
+            </tr>
+            <tr *ngIf="!recordings.length">
+              <td colspan="4" class="px-3 py-4 text-center text-slate-500">No recordings loaded.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
+    <div class="flex items-center justify-between gap-4">
+      <h2 class="text-lg font-semibold text-white">Transcription queue</h2>
+      <span class="text-xs text-slate-500">{{ jobs.length }} job(s)</span>
+    </div>
+    <div class="mt-4 overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-800 text-left text-sm">
+        <thead class="text-xs uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-3 py-2">File</th>
+            <th class="px-3 py-2">Status</th>
+            <th class="px-3 py-2">Created</th>
+            <th class="px-3 py-2"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800">
+          <tr *ngFor="let j of jobs" class="hover:bg-slate-800/40">
+            <td class="px-3 py-3 font-medium text-slate-100">{{ j.fileName }}</td>
+            <td class="px-3 py-3">
+              <span class="rounded-full px-2 py-1 text-xs font-semibold ring-1" [ngClass]="statusBadgeClass(j.status)">
+                {{ j.status }}
+              </span>
+            </td>
+            <td class="px-3 py-3 text-xs text-slate-400">{{ j.createdAt | date : "medium" }}</td>
+            <td class="px-3 py-3 text-right">
+              <a
+                class="text-sm font-medium text-sky-400 hover:text-sky-300"
+                [routerLink]="['/jobs', j.id]"
+                >Open analysis</a
+              >
+            </td>
+          </tr>
+          <tr *ngIf="!jobs.length">
+            <td colspan="4" class="px-3 py-6 text-center text-slate-500">No jobs yet. Upload audio or import from 3CX.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
