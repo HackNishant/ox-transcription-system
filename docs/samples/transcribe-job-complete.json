@@ -1,0 +1,24 @@
+{
+  "jobName": "ox-demo-job",
+  "jobStatus": "COMPLETED",
+  "languageCode": "en-US",
+  "mediaFormat": "mp3",
+  "transcript": {
+    "transcriptFileUri": "s3://ox-demo-bucket/transcripts/demo.json",
+    "results": {
+      "transcripts": [
+        {
+          "transcript": "Thank you for calling OX support. My name is Alex. I understand you need help with provisioning. I can walk you through the steps now."
+        }
+      ],
+      "items": [
+        {
+          "type": "pronunciation",
+          "alternatives": [{ "confidence": "0.99", "content": "Thank" }],
+          "start_time": "0.08",
+          "end_time": "0.32"
+        }
+      ]
+    }
+  }
+}

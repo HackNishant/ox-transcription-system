@@ -1,0 +1,36 @@
+flowchart TB
+  subgraph Client["Angular Dashboard (Tailwind)"]
+    UI[Bulk Upload & Job Queue]
+    D3[3CX Integration Panel]
+    TR[Transcript + Sentiment + Entities]
+  end
+
+  subgraph API["Node.js / Express API"]
+    JR["/api/jobs"]
+    TX["/api/3cx"]
+    PL[Processing Pipeline]
+  end
+
+  subgraph MockAWS["Mock AWS Layer (MVP)"]
+    MT[Transcribe adapter]
+    MC[Comprehend adapter]
+    MJ[(Sample JSON fixtures)]
+  end
+
+  subgraph External["External Systems"]
+    CX[3CX Web API]
+    AW[AWS Transcribe & Comprehend - future]
+  end
+
+  UI -->|multipart audio| JR
+  D3 -->|import recordings| TX
+  JR --> PL
+  TX --> PL
+  PL --> MT
+  PL --> MC
+  MT --> MJ
+  MC --> MJ
+  TX -.->|optional live calls| CX
+  MT -.->|production swap| AW
+  MC -.->|production swap| AW
+  TR -->|poll / GET job| JR
